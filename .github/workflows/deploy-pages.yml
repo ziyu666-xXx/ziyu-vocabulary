@@ -1,4 +1,5 @@
 name: Deploy GitHub Pages
+# Re-run after GitHub Pages has been enabled for this repository.
 
 on:
   push:
