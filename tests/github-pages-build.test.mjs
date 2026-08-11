@@ -21,7 +21,7 @@ test("GitHub Pages build uses the repository base path", async () => {
 
   const html = await readFile(join(root, "pages-dist", "index.html"), "utf8");
   assert.match(html, /\/ziyu-vocabulary\/assets\//);
-  await access(join(root, "pages-dist", "data", "redbook_2027.json"));
+  await access(join(root, "pages-dist", "data", "redbook_chunks", "index.json"));
 });
 
 test("Pages workflow deploys pages-dist from main", async () => {
@@ -35,4 +35,25 @@ test("Pages workflow deploys pages-dist from main", async () => {
   assert.match(workflow, /path:\s*pages-dist/);
   assert.match(workflow, /NEXT_PUBLIC_SUPABASE_URL:\s*https:\/\/usakhsbjmmqahzxywbkk\.supabase\.co/);
   assert.match(workflow, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:\s*sb_publishable_/);
+});
+
+test("chunked vocabulary preserves all 6259 source words", async () => {
+  const dataDir = join(root, "public", "data", "redbook_chunks");
+  let index;
+
+  try {
+    index = JSON.parse(await readFile(join(dataDir, "index.json"), "utf8"));
+  } catch {
+    assert.fail("chunk index is missing");
+  }
+
+  const chunks = await Promise.all(
+    index.files.map(async (file) => JSON.parse(await readFile(join(dataDir, file), "utf8"))),
+  );
+  const words = chunks.flat();
+
+  assert.equal(index.total, 6259);
+  assert.equal(words.length, 6259);
+  assert.deepEqual(words[0].slice(0, 2), ["panorama", "n. 全景，全景图；全貌，概述"]);
+  assert.deepEqual(words.at(-1).slice(0, 2), ["nasal", "adj. 鼻⼦的；带鼻⾳的；鼻腔发出的 n. 鼻⾳"]);
 });
